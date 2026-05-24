@@ -1,0 +1,50 @@
+# --- Sistema operativo ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+
+# --- Editores / IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.cursor/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# --- Datos pesados EEG (NO subir crudos al repo) ---
+datos/raw/
+datos/*.edf
+datos/*.bdf
+datos/*.set
+datos/*.fif
+datos/*.mat
+datos/**/*.csv
+!datos/ejemplo_*.csv
+!datos/README.md
+
+# Pero sí permitir muestras pequeñas explícitamente nombradas
+!datos/sample_*.csv
+!datos/sample_*.txt
+
+# --- Logs y temporales ---
+*.log
+*.tmp
+*.bak
+*_All_Outliers.csv
+
+# --- Credenciales / secretos ---
+.env
+.env.*
+*.key
+secrets.*

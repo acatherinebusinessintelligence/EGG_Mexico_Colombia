@@ -1,0 +1,1089 @@
+{
+  "name": "EEG_Automatizado",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -2176,
+        -144
+      ],
+      "id": "6b44d890-58a0-46a4-aca5-3adacab78602",
+      "name": "EEG01_ScheduleTrigger"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "11f0rwDXvydztpJ7I41r-hG9yWax6kXw3",
+            "mode": "list",
+            "cachedResultName": "02_raw_data",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/11f0rwDXvydztpJ7I41r-hG9yWax6kXw3"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1952,
+        -144
+      ],
+      "id": "523d0a19-9299-4cdc-b03c-ffecf8f9058c",
+      "name": "EEG02_SearchSubjectFolder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "LeftRight",
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1408,
+        -464
+      ],
+      "id": "a1841106-e8a2-40e0-b8ce-69449547172b",
+      "name": "EEG03_SearchLeftRightFiles",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "PullPush",
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1424,
+        -144
+      ],
+      "id": "c87ab7d6-1c35-43ea-93ec-10e1a5433ec6",
+      "name": "EEG04_SearchPullPushFiles",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -912,
+        -160
+      ],
+      "id": "11ebfbed-9af0-4c0b-b026-f78d2f647b58",
+      "name": "EEG05_MergeSearchResults"
+    },
+    {
+      "parameters": {
+        "jsCode": "const files = items.map(item => item.json);\n\nlet lr_csv = null;\nlet lr_txt = null;\nlet pp_csv = null;\nlet pp_txt = null;\n\n// Filtrar solo csv y txt\nconst validFiles = files.filter(file => {\n  const name = file.name || '';\n  return name.endsWith('.csv') || name.endsWith('.txt');\n});\n\n// Clasificar archivos\nfor (const file of validFiles) {\n  const name = file.name;\n\n  if (name.includes('LeftRight') && name.endsWith('.csv')) lr_csv = file;\n  if (name.includes('LeftRight') && name.endsWith('.txt')) lr_txt = file;\n\n  if (name.includes('PullPush') && name.endsWith('.csv')) pp_csv = file;\n  if (name.includes('PullPush') && name.endsWith('.txt')) pp_txt = file;\n}\n\n// Validación final\nconst ready = !!(lr_csv && lr_txt && pp_csv && pp_txt);\n\nreturn [\n  {\n    json: {\n      ready,\n      lr_csv,\n      lr_txt,\n      pp_csv,\n      pp_txt,\n      total_files: validFiles.length\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -160
+      ],
+      "id": "6ddf4840-1580-400d-bb75-7d67a6c603d7",
+      "name": "EEG06_ValidateRequiredFiles"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => item.json.file_role === 'lr_csv')\n  .map(item => ({\n    json: {\n      file_role: 'lr_csv',\n      file_name: item.binary?.data?.fileName || 'LeftRight.csv',\n    },\n    binary: item.binary,\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1536,
+        240
+      ],
+      "id": "a40e9d8e-2654-42bd-9394-8cfad2ff7f30",
+      "name": "EEG08A_TagLeftRightCsv"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nreturn [\n  {\n    json: {\n      file_role: 'lr_csv',\n      file_id: item.lr_csv.id,\n      file_name: item.lr_csv.name,\n    }\n  },\n  {\n    json: {\n      file_role: 'lr_txt',\n      file_id: item.lr_txt.id,\n      file_name: item.lr_txt.name,\n    }\n  },\n  {\n    json: {\n      file_role: 'pp_csv',\n      file_id: item.pp_csv.id,\n      file_name: item.pp_csv.name,\n    }\n  },\n  {\n    json: {\n      file_role: 'pp_txt',\n      file_id: item.pp_txt.id,\n      file_name: item.pp_txt.name,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        64
+      ],
+      "id": "a7d883e2-7faf-4992-a7b2-202e52b6ae78",
+      "name": "EEG07_ExpandFilesToDownload"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -2064,
+        640
+      ],
+      "id": "758218f5-2434-4568-9a3f-0ab03b7a68fd",
+      "name": "EEG08_DownloadFiles",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const grouped = {};\n\nfor (const item of $input.all()) {\n  const role = item.json?.file_role;\n  if (!role) continue;\n  grouped[role] = item;\n}\n\nreturn [\n  {\n    json: {\n      roles_found: Object.keys(grouped),\n      has_lr_csv: !!grouped.lr_csv,\n      has_lr_txt: !!grouped.lr_txt,\n      has_pp_csv: !!grouped.pp_csv,\n      has_pp_txt: !!grouped.pp_txt,\n    },\n    binary: {\n      lr_csv: grouped.lr_csv?.binary?.data,\n      lr_txt: grouped.lr_txt?.binary?.data,\n      pp_csv: grouped.pp_csv?.binary?.data,\n      pp_txt: grouped.pp_txt?.binary?.data,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -944,
+        576
+      ],
+      "id": "5d90c3af-5f25-4ed2-b382-eca841fbe213",
+      "name": "EEG09_GroupDownloadedFiles"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nif (!item) {\n  throw new Error('No input item received');\n}\n\nconst binaries = item.binary || {};\n\nif (!binaries.lr_csv) throw new Error('Missing lr_csv');\nif (!binaries.lr_txt) throw new Error('Missing lr_txt');\nif (!binaries.pp_csv) throw new Error('Missing pp_csv');\nif (!binaries.pp_txt) throw new Error('Missing pp_txt');\n\nconst lrCsvBuffer = await this.helpers.getBinaryDataBuffer(0, 'lr_csv');\nconst lrTxtBuffer = await this.helpers.getBinaryDataBuffer(0, 'lr_txt');\nconst ppCsvBuffer = await this.helpers.getBinaryDataBuffer(0, 'pp_csv');\nconst ppTxtBuffer = await this.helpers.getBinaryDataBuffer(0, 'pp_txt');\n\nconst lrCsvText = lrCsvBuffer.toString('utf8');\nconst lrTxtText = lrTxtBuffer.toString('utf8');\nconst ppCsvText = ppCsvBuffer.toString('utf8');\nconst ppTxtText = ppTxtBuffer.toString('utf8');\n\nfunction parseCSV(text) {\n  const cleaned = text\n    .replace(/^\\uFEFF/, '')\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/\\r/g, '\\n')\n    .trim();\n\n  const lines = cleaned.split('\\n').filter(l => l.trim() !== '');\n  if (lines.length < 2) return [];\n\n  const headers = lines[0].split(',').map(h => h.trim());\n\n  return lines.slice(1).map(line => {\n    const values = line.split(',').map(v => v.trim());\n    const row = {};\n\n    headers.forEach((h, i) => {\n      row[h] = values[i] ?? '';\n    });\n\n    return row;\n  }).filter(row => row.Timestamp && row.Timestamp.trim() !== '');\n}\n\nfunction parseEvents(text) {\n  const lines = text\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/\\r/g, '\\n')\n    .split('\\n');\n\n  const events = [];\n\n  for (const line of lines) {\n    if (!line.includes('mc data')) continue;\n\n    const actionMatch = line.match(/'action':\\s*'([^']+)'/);\n    const powerMatch = line.match(/'power':\\s*([0-9.]+)/);\n    const timeMatch = line.match(/'time':\\s*([0-9.]+)/);\n\n    if (!actionMatch || !timeMatch) continue;\n\n    events.push({\n      action: actionMatch[1],\n      power: powerMatch ? parseFloat(powerMatch[1]) : null,\n      time: parseFloat(timeMatch[1]),\n    });\n  }\n\n  return events;\n}\n\nfunction findNearestEvent(timestamp, events, maxDiff = 0.25) {\n  if (timestamp === undefined || timestamp === null || isNaN(timestamp)) {\n    return {\n      action: '',\n      power: '',\n      event_time: '',\n      time_diff: '',\n      matched: false,\n    };\n  }\n\n  let nearest = null;\n  let minDiff = Infinity;\n\n  for (const event of events) {\n    const diff = Math.abs(timestamp - event.time);\n    if (diff < minDiff) {\n      minDiff = diff;\n      nearest = event;\n    }\n  }\n\n  if (nearest && minDiff <= maxDiff) {\n    return {\n      action: nearest.action,\n      power: nearest.power,\n      event_time: nearest.time,\n      time_diff: minDiff,\n      matched: true,\n    };\n  }\n\n  return {\n    action: '',\n    power: '',\n    event_time: '',\n    time_diff: '',\n    matched: false,\n  };\n}\n\nfunction buildMatchResults(rows, events) {\n  return rows.map(row => {\n    const ts = parseFloat(row.Timestamp || row.timestamp || row.Time || row.time);\n    const match = findNearestEvent(ts, events);\n\n    return {\n      ...row,\n      action: match.action,\n      power: match.power,\n      event_time: match.event_time,\n      time_diff: match.time_diff,\n      matched: match.matched,\n    };\n  });\n}\n\nfunction toCSV(data) {\n  if (!data.length) return '';\n\n  const headers = Object.keys(data[0]);\n  const rows = data.map(r =>\n    headers.map(h => {\n      const val = r[h] ?? '';\n      return `\"${String(val).replace(/\"/g, '\"\"')}\"`;\n    }).join(',')\n  );\n\n  return [headers.join(','), ...rows].join('\\n');\n}\n\nconst lrRows = parseCSV(lrCsvText);\nconst lrEvents = parseEvents(lrTxtText);\nconst ppRows = parseCSV(ppCsvText);\nconst ppEvents = parseEvents(ppTxtText);\n\nif (!lrRows.length) {\n  throw new Error('LeftRight rows are empty');\n}\n\nif (!lrEvents.length) {\n  throw new Error(`LeftRight events are empty. TXT preview: ${lrTxtText.slice(0, 500)}`);\n}\n\nif (!ppRows.length) {\n  throw new Error('PullPush rows are empty');\n}\n\nif (!ppEvents.length) {\n  throw new Error(`PullPush events are empty. TXT preview: ${ppTxtText.slice(0, 500)}`);\n}\n\nconst lrMatchResults = buildMatchResults(lrRows, lrEvents);\nconst ppMatchResults = buildMatchResults(ppRows, ppEvents);\n\nconst lrOutputCsv = toCSV(lrMatchResults);\nconst ppOutputCsv = toCSV(ppMatchResults);\n\nconst subjectId = $('EEG02C_BuildCanonicalId').first().json.canonical_subject_id;\n\nreturn [\n  {\n    json: {\n      subject_id: subjectId,\n      task: 'leftRight',\n      file_name: `${subjectId}_leftRight_matchResults.csv`,\n      input_rows: lrRows.length,\n      input_events: lrEvents.length,\n      output_rows: lrMatchResults.length,\n    },\n    binary: {\n      data: {\n        data: Buffer.from(lrOutputCsv || '', 'utf8').toString('base64'),\n        mimeType: 'text/csv',\n        fileName: `${subjectId}_leftRight_matchResults.csv`,\n        fileExtension: 'csv',\n      }\n    }\n  },\n  {\n    json: {\n      subject_id: subjectId,\n      task: 'pullPush',\n      file_name: `${subjectId}_pullPush_matchResults.csv`,\n      input_rows: ppRows.length,\n      input_events: ppEvents.length,\n      output_rows: ppMatchResults.length,\n    },\n    binary: {\n      data: {\n        data: Buffer.from(ppOutputCsv || '', 'utf8').toString('base64'),\n        mimeType: 'text/csv',\n        fileName: `${subjectId}_pullPush_matchResults.csv`,\n        fileExtension: 'csv',\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -752,
+        576
+      ],
+      "id": "61a84463-d94c-41bd-a45e-fdecc5dbe2ef",
+      "name": "EEG10_RunMatchInJavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => item.json.file_role === 'lr_txt')\n  .map(item => ({\n    json: {\n      file_role: 'lr_txt',\n      file_name: item.binary?.data?.fileName || 'LeftRight.txt',\n    },\n    binary: item.binary,\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1536,
+        448
+      ],
+      "id": "57b3673f-c168-47ef-8cab-8f32e4edae94",
+      "name": "EEG09A_TagLeftRightTxt"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => item.json.file_role === 'pp_csv')\n  .map(item => ({\n    json: {\n      file_role: 'pp_csv',\n      file_name: item.binary?.data?.fileName || 'PullPush.csv',\n    },\n    binary: item.binary,\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1536,
+        640
+      ],
+      "id": "6be2ca6d-4177-4fe1-8fd0-78b0251e6d1c",
+      "name": "EEG10A_TagPullPushCsv"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => item.json.file_role === 'pp_txt')\n  .map(item => ({\n    json: {\n      file_role: 'pp_txt',\n      file_name: item.binary?.data?.fileName || 'PullPush.txt',\n    },\n    binary: item.binary,\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1536,
+        848
+      ],
+      "id": "13677d7c-c74a-49cc-b92c-af6b106b11ce",
+      "name": "EEG11A_TagPullPushTxt"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1136,
+        544
+      ],
+      "id": "6c9b2c2a-3718-40ea-b5e9-9ed690a42a5d",
+      "name": "EEG12_MergeTaggedFiles"
+    },
+    {
+      "parameters": {
+        "name": "={{ $binary.data.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.processed_folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        128,
+        576
+      ],
+      "id": "4bdd7960-f609-40c6-be43-d6ba8e6a474e",
+      "name": "EEG12_UploadLeftRightMatch",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $json.subject_id }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1qGqHQA0URar1hgkaaCJJv4c6pfhseu5N",
+          "mode": "list",
+          "cachedResultName": "03_processed",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1qGqHQA0URar1hgkaaCJJv4c6pfhseu5N"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -288,
+        576
+      ],
+      "id": "00802bd2-24ce-45cf-8a22-239c70870e39",
+      "name": "EEG11_CreateProcessedFolder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const canonicalId = $('EEG02C_BuildCanonicalId').first().json.canonical_subject_id;\n\nreturn [\n  {\n    json: {\n      subject_id: canonicalId,\n      folder_name: canonicalId,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        576
+      ],
+      "id": "f7cff5be-6050-4901-b9e7-8b0023eec1c6",
+      "name": "EEG11A_PrepareFolderCreate"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fileItems = $items('EEG10_RunMatchInJavaScript', 0, 0);\nconst folderItems = $items('EEG11_CreateProcessedFolder', 0, 0);\n\nif (!folderItems.length) {\n  throw new Error('Folder output not found from EEG11_CreateProcessedFolder');\n}\n\nconst folderId = folderItems[0].json.id;\n\nreturn fileItems.map(item => ({\n  json: {\n    ...item.json,\n    processed_folder_id: folderId,\n  },\n  binary: item.binary,\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        576
+      ],
+      "id": "5a3104f5-1d63-44cb-90b7-10f00711b552",
+      "name": "EEG11B_AttachFolderId"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (items.length < 2) {\n  throw new Error('Expected 2 match result files from EEG10_RunMatchInJavaScript');\n}\n\nfunction parseCSV(text) {\n  const lines = text\n    .replace(/^\\uFEFF/, '')\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/\\r/g, '\\n')\n    .trim()\n    .split('\\n')\n    .filter(l => l.trim() !== '');\n\n  if (lines.length < 2) return [];\n\n  const headers = lines[0].split(',').map(h => h.trim().replace(/^\"|\"$/g, ''));\n\n  return lines.slice(1).map(line => {\n    const values = line.split(',').map(v => v.trim().replace(/^\"|\"$/g, ''));\n    const row = {};\n    headers.forEach((h, i) => {\n      row[h] = values[i] ?? '';\n    });\n    return row;\n  });\n}\n\nfunction toCSV(data) {\n  if (!data.length) return '';\n  const headers = Object.keys(data[0]);\n  const rows = data.map(r =>\n    headers.map(h => `\"${String(r[h] ?? '').replace(/\"/g, '\"\"')}\"`).join(',')\n  );\n  return [headers.join(','), ...rows].join('\\n');\n}\n\nconst parsedFiles = items.map(item => {\n  if (!item.binary?.data?.data) {\n    throw new Error(`Missing binary.data.data for ${item.json?.file_name || 'unknown file'}`);\n  }\n\n  const csvText = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n  const rows = parseCSV(csvText);\n\n  return {\n    task: item.json.task || 'unknown',\n    file_name: item.json.file_name,\n    rows,\n    subject_id: item.json.subject_id,\n  };\n});\n\nlet allRows = [];\n\nfor (const file of parsedFiles) {\n  const cleaned = file.rows\n    .filter(row => {\n      const matched = String(row.matched || '').trim().toLowerCase();\n      return matched === 'true' || matched === '1';\n    })\n    .filter(row => {\n      const action = String(row.action || '').trim().toLowerCase();\n      return action !== 'neutral' && action !== '';\n    })\n    .map(row => ({\n      ...row,\n      task: file.task,\n    }));\n\n  allRows = allRows.concat(cleaned);\n}\n\nif (!allRows.length) {\n  throw new Error('Master dataset is empty after filtering matched=true and removing neutral');\n}\n\nconst subjectId = parsedFiles[0].subject_id || 'unknown';\nconst outputCsv = toCSV(allRows);\n\nreturn [\n  {\n    json: {\n      subject_id: subjectId,\n      file_name: `${subjectId}_Todos_noOutliers.csv`,\n      total_rows: allRows.length,\n    },\n    binary: {\n      data: {\n        data: Buffer.from(outputCsv, 'utf8').toString('base64'),\n        mimeType: 'text/csv',\n        fileName: `${subjectId}_Todos_noOutliers.csv`,\n        fileExtension: 'csv',\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        816
+      ],
+      "id": "3ed90b92-1a65-4b90-9e29-7fe163584a04",
+      "name": "EEG13_CombineAndCleanMatches"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        816
+      ],
+      "id": "15b27421-07a4-48d5-9c24-0c75466a4736",
+      "name": "EEG14_AttachFolderIdToMaster"
+    },
+    {
+      "parameters": {
+        "name": "={{ $binary.data.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1qGqHQA0URar1hgkaaCJJv4c6pfhseu5N",
+          "mode": "list",
+          "cachedResultName": "03_processed",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1qGqHQA0URar1hgkaaCJJv4c6pfhseu5N"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -448,
+        816
+      ],
+      "id": "7c82d26b-2afa-453d-be2a-a43dbf0ab518",
+      "name": "26021_Todos_noOutliers.csv",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nif (!item?.binary?.data?.data) {\n  throw new Error('Missing master dataset binary');\n}\n\nfunction parseCSV(text) {\n  const lines = text\n    .replace(/^\\uFEFF/, '')\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/\\r/g, '\\n')\n    .trim()\n    .split('\\n')\n    .filter(l => l.trim() !== '');\n\n  if (lines.length < 2) return [];\n\n  const headers = lines[0]\n    .split(',')\n    .map(h => h.trim().replace(/^\"|\"$/g, ''));\n\n  return lines.slice(1).map(line => {\n    const values = line\n      .split(',')\n      .map(v => v.trim().replace(/^\"|\"$/g, ''));\n\n    const row = {};\n    headers.forEach((h, i) => {\n      row[h] = values[i] ?? '';\n    });\n    return row;\n  });\n}\n\nfunction toCSV(data) {\n  if (!data.length) return '';\n\n  const headers = Object.keys(data[0]);\n  const rows = data.map(r =>\n    headers.map(h => `\"${String(r[h] ?? '').replace(/\"/g, '\"\"')}\"`).join(',')\n  );\n\n  return [headers.join(','), ...rows].join('\\n');\n}\n\nfunction normalizeAction(value) {\n  return String(value || '')\n    .replace(/\\\\\"/g, '')   // quita \\\"\n    .replace(/\"/g, '')     // quita \"\n    .replace(/\\\\/g, '')    // quita \\\n    .trim()\n    .toLowerCase();\n}\n\nconst csvText = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\nconst rows = parseCSV(csvText);\n\nif (!rows.length) {\n  throw new Error('Master dataset is empty');\n}\n\nconst cleanRows = rows.filter(r => {\n  const action = normalizeAction(r.action);\n  if (!action || action === 'neutral') return false;\n\n  const values = Object.values(r).map(v => String(v ?? '').trim());\n  if (values.some(v => v === '')) return false;\n\n  if (values.some(v => /e[+-]?\\d{3,}/i.test(v))) return false;\n\n  return true;\n});\n\nconst classes = {\n  Left: [],\n  Right: [],\n  Push: [],\n  Pull: []\n};\n\nfor (const row of cleanRows) {\n  const action = normalizeAction(row.action);\n\n  if (action === 'left') classes.Left.push(row);\n  if (action === 'right') classes.Right.push(row);\n  if (action === 'push') classes.Push.push(row);\n  if (action === 'pull') classes.Pull.push(row);\n}\n\nif (\n  !classes.Left.length &&\n  !classes.Right.length &&\n  !classes.Push.length &&\n  !classes.Pull.length\n) {\n  const sampleActions = cleanRows.slice(0, 20).map(r => ({\n    action_raw: r.action,\n    action_norm: normalizeAction(r.action)\n  }));\n\n  throw new Error(`No class rows found. Sample actions: ${JSON.stringify(sampleActions)}`);\n}\n\nconst subjectId = item.json.subject_id;\n\nreturn Object.entries(classes)\n  .filter(([, rows]) => rows.length > 0)\n  .map(([label, rows]) => ({\n    json: {\n      subject_id: subjectId,\n      file_name: `${subjectId}_${label}_matchResults.csv`,\n      class_label: label,\n      total_rows: rows.length,\n    },\n    binary: {\n      data: {\n        data: Buffer.from(toCSV(rows), 'utf8').toString('base64'),\n        mimeType: 'text/csv',\n        fileName: `${subjectId}_${label}_matchResults.csv`,\n        fileExtension: 'csv',\n      }\n    }\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1968,
+        1168
+      ],
+      "id": "d2122722-68bd-4bbb-a045-11e6f79e1928",
+      "name": "EEG16_SplitByClass"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $items('EEG16_SplitByClass', 0, 0);\nconst folder = $items('EEG18_CreateMatchFolder', 0, 0);\n\nconst folderId = folder[0].json.id;\n\nreturn items.map(i => ({\n  json: {\n    ...i.json,\n    match_folder_id: folderId\n  },\n  binary: i.binary\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -864,
+        1168
+      ],
+      "id": "f583a6ed-e787-4374-91af-3638d8a2b5df",
+      "name": "EEG18_AttachMatchFolderId"
+    },
+    {
+      "parameters": {
+        "name": "={{ $binary.data.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.match_folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -592,
+        1168
+      ],
+      "id": "0eeea88d-fa43-429c-9e6b-06be03cb11c3",
+      "name": "EEG19_UploadClassFiles",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const master = $items('EEG13_CombineAndCleanMatches', 0, 0);\n\nif (!master.length) {\n  throw new Error('Master dataset not found from EEG13_CombineAndCleanMatches');\n}\n\nconst subjectId = master[0].json.subject_id;\n\nreturn [\n  {\n    json: {\n      subject_id: subjectId,\n      folder_name: 'match',\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1696,
+        1168
+      ],
+      "id": "a35e2c9e-626c-4523-b011-268dc207a32e",
+      "name": "EEG17_PrepareMatchFolder"
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $json.folder_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $items('EEG11_CreateProcessedFolder', 0, 0)[0].json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1136,
+        1168
+      ],
+      "id": "5b0628ee-fcdc-445f-af47-2fa40d261103",
+      "name": "EEG18_CreateMatchFolder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "74A7fZ554ORoU6Ql",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const matchItems = $input.all();\nconst processed = $items('EEG11_CreateProcessedFolder', 0, 0);\n\nif (!processed.length) {\n  throw new Error('No viene EEG11_CreateProcessedFolder');\n}\n\nconst processedFolderId = processed[0].json.id;\n\nreturn matchItems.map(item => ({\n  json: {\n    ...item.json,\n    processed_folder_id: processedFolderId\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1408,
+        1168
+      ],
+      "id": "f2a03ab5-abd3-4074-9c36-33a0a439e550",
+      "name": "EEG17B_AttachProcessedFolderId"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nreturn [\n  {\n    json: {\n      ...item.json,\n      folder_consecutive: String(item.json.name).trim()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1664,
+        -672
+      ],
+      "id": "6cc72da3-33b0-41f3-8b3a-bb910f34a2ad",
+      "name": "EEG02A_ExtractFolderConsecutive"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1jqX7t5-8V0JS2dPz7fK-eLsQSt2jDNX9SyziuvTaXjE",
+          "mode": "list",
+          "cachedResultName": "hoja_control",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jqX7t5-8V0JS2dPz7fK-eLsQSt2jDNX9SyziuvTaXjE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2005254946,
+          "mode": "list",
+          "cachedResultName": "Respuestas de formulario 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jqX7t5-8V0JS2dPz7fK-eLsQSt2jDNX9SyziuvTaXjE/edit#gid=2005254946"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Numero consecutivo ",
+              "lookupValue": "={{ $json.name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1408,
+        -672
+      ],
+      "id": "4b8f0fc9-4f89-4755-a8ba-7ae5cea7a3d8",
+      "name": "EEG02B_ReadControlSheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "X3MAUt0WYuQnOltZ",
+          "name": "automatizacionproyectoeeg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4798882-29f2-4ba7-8c9a-8c22138628b8",
+              "name": "Numero consecutivo ",
+              "value": "={{ $json['Numero consecutivo '] }}",
+              "type": "string"
+            },
+            {
+              "id": "abfee729-16ca-492a-a715-56b701ccff00",
+              "name": "Fecha",
+              "value": "={{ $json['Fecha en que estuvieron realizando su lectura de datos electroencefalográficos'] }}",
+              "type": "string"
+            },
+            {
+              "id": "f8a23cf2-21c4-4aa0-b0d1-b25a8a33de73",
+              "name": "Horario",
+              "value": "={{ $json['Horario en que se tomaron la lectura de datos electrográficos '] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1152,
+        -672
+      ],
+      "id": "47fcd715-e88d-471b-b662-b27cdb3cb231",
+      "name": "EEG02C_FilterCanonicalId"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nconst keys = Object.keys(item);\n\nfunction getValue(possibleKeys) {\n  for (const pk of possibleKeys) {\n    const found = keys.find(k => k.trim().toLowerCase() === pk.trim().toLowerCase());\n    if (found) return item[found];\n  }\n  return '';\n}\n\nconst consecutivo = String(\n  getValue(['Numero consecutivo', 'Número consecutivo'])\n).trim();\n\nconst fechaRaw = String(\n  getValue(['Fecha'])\n).trim();\n\nif (!consecutivo) {\n  throw new Error(`No se encontró Numero consecutivo. Keys: ${JSON.stringify(keys)}`);\n}\n\nif (!fechaRaw) {\n  throw new Error(`No se encontró Fecha. Keys: ${JSON.stringify(keys)}`);\n}\n\nconst fecha = new Date(fechaRaw);\n\nif (isNaN(fecha.getTime())) {\n  throw new Error(`Fecha inválida: ${fechaRaw}`);\n}\n\nconst year = String(fecha.getFullYear());\n\nconst start = new Date(fecha.getFullYear(), 0, 0);\nconst diff = fecha - start;\nconst oneDay = 1000 * 60 * 60 * 24;\nconst dayOfYear = String(Math.floor(diff / oneDay)).padStart(3, '0');\n\nconst consecutivoPadded = consecutivo.padStart(4, '0');\n\nconst canonical_subject_id = `${year}_${dayOfYear}_${consecutivoPadded}`;\n\nreturn [\n  {\n    json: {\n      ...item,\n      canonical_subject_id\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        -672
+      ],
+      "id": "113a6c7e-f0d7-4917-be74-ed0b2443d872",
+      "name": "EEG02C_BuildCanonicalId"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('EEG02C_BuildCanonicalId').first().json.canonical_subject_id }}_Todos_noOutliers.csv",
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -656,
+        -672
+      ],
+      "id": "4b38c475-6c10-4255-9d60-bbf1ae8c0512",
+      "name": "EEG02D_SearchMasterOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "jcE6k6yMXfp9nm06",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const found = $input.all();\nconst canonicalId = $('EEG02C_BuildCanonicalId').first().json.canonical_subject_id;\n\nreturn [\n  {\n    json: {\n      canonical_subject_id: canonicalId,\n      already_processed: found.length > 0,\n      found_count: found.length\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -416,
+        -672
+      ],
+      "id": "44eb9d1b-0391-43a9-8b5b-5c5c17cac4e9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "938bbda5-8dad-4d07-9a1e-75d5d15f161e",
+              "leftValue": "={{ $json.already_processed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "56ef3d27-ff89-4d43-af8f-2181e7e03a7a",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -624,
+        -432
+      ],
+      "id": "a4b08abc-6d21-4d2a-8008-c1f524c15e4a",
+      "name": "EEG02F_IF_AlreadyProcessed"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "EEG01_ScheduleTrigger": {
+      "main": [
+        [
+          {
+            "node": "EEG02_SearchSubjectFolder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02_SearchSubjectFolder": {
+      "main": [
+        [
+          {
+            "node": "EEG02A_ExtractFolderConsecutive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG03_SearchLeftRightFiles",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG04_SearchPullPushFiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG03_SearchLeftRightFiles": {
+      "main": [
+        [
+          {
+            "node": "EEG05_MergeSearchResults",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG04_SearchPullPushFiles": {
+      "main": [
+        [
+          {
+            "node": "EEG05_MergeSearchResults",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "EEG05_MergeSearchResults": {
+      "main": [
+        [
+          {
+            "node": "EEG06_ValidateRequiredFiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG06_ValidateRequiredFiles": {
+      "main": [
+        [
+          {
+            "node": "EEG07_ExpandFilesToDownload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG08A_TagLeftRightCsv": {
+      "main": [
+        [
+          {
+            "node": "EEG12_MergeTaggedFiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG07_ExpandFilesToDownload": {
+      "main": [
+        [
+          {
+            "node": "EEG08_DownloadFiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG08_DownloadFiles": {
+      "main": [
+        [
+          {
+            "node": "EEG08A_TagLeftRightCsv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG09A_TagLeftRightTxt",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG10A_TagPullPushCsv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG11A_TagPullPushTxt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG09_GroupDownloadedFiles": {
+      "main": [
+        [
+          {
+            "node": "EEG10_RunMatchInJavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG10_RunMatchInJavaScript": {
+      "main": [
+        [
+          {
+            "node": "EEG11A_PrepareFolderCreate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG13_CombineAndCleanMatches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG09A_TagLeftRightTxt": {
+      "main": [
+        [
+          {
+            "node": "EEG12_MergeTaggedFiles",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "EEG10A_TagPullPushCsv": {
+      "main": [
+        [
+          {
+            "node": "EEG12_MergeTaggedFiles",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "EEG11A_TagPullPushTxt": {
+      "main": [
+        [
+          {
+            "node": "EEG12_MergeTaggedFiles",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "EEG12_MergeTaggedFiles": {
+      "main": [
+        [
+          {
+            "node": "EEG09_GroupDownloadedFiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG11_CreateProcessedFolder": {
+      "main": [
+        [
+          {
+            "node": "EEG11B_AttachFolderId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG11A_PrepareFolderCreate": {
+      "main": [
+        [
+          {
+            "node": "EEG11_CreateProcessedFolder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG11B_AttachFolderId": {
+      "main": [
+        [
+          {
+            "node": "EEG12_UploadLeftRightMatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG13_CombineAndCleanMatches": {
+      "main": [
+        [
+          {
+            "node": "EEG14_AttachFolderIdToMaster",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EEG16_SplitByClass",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG14_AttachFolderIdToMaster": {
+      "main": [
+        [
+          {
+            "node": "26021_Todos_noOutliers.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG16_SplitByClass": {
+      "main": [
+        [
+          {
+            "node": "EEG17_PrepareMatchFolder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG18_AttachMatchFolderId": {
+      "main": [
+        [
+          {
+            "node": "EEG19_UploadClassFiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG17_PrepareMatchFolder": {
+      "main": [
+        [
+          {
+            "node": "EEG17B_AttachProcessedFolderId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG18_CreateMatchFolder": {
+      "main": [
+        [
+          {
+            "node": "EEG18_AttachMatchFolderId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG17B_AttachProcessedFolderId": {
+      "main": [
+        [
+          {
+            "node": "EEG18_CreateMatchFolder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02A_ExtractFolderConsecutive": {
+      "main": [
+        [
+          {
+            "node": "EEG02B_ReadControlSheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02B_ReadControlSheet": {
+      "main": [
+        [
+          {
+            "node": "EEG02C_FilterCanonicalId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02C_FilterCanonicalId": {
+      "main": [
+        [
+          {
+            "node": "EEG02C_BuildCanonicalId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02C_BuildCanonicalId": {
+      "main": [
+        [
+          {
+            "node": "EEG02D_SearchMasterOutput",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02D_SearchMasterOutput": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "EEG02F_IF_AlreadyProcessed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EEG02F_IF_AlreadyProcessed": {
+      "main": [
+        [],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8dd545d9-c91b-4e65-b423-263112325779",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "236488490f84bb8bddf21daae452806cbb1d0f8914d3a388a838df3975c63b7d"
+  },
+  "id": "pt0lapoYWzC7GuUG",
+  "tags": []
+}

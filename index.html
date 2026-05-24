@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe de Colaboración Técnica Internacional · EEG México–Colombia</title>
+  <meta name="description" content="Informe académico de la colaboración UNIMINUTO – Tecnológico de Estudios Superiores de Ecatepec sobre automatización del pipeline EEG, coautoría del dataset publicado en Kaggle y orquestación con n8n." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --ink:#0b1d3a;
+      --ink-2:#13315c;
+      --ink-3:#1f3a68;
+      --paper:#fbf9f4;
+      --paper-2:#f5f1e8;
+      --line:#d9d2c2;
+      --line-soft:#ece6d5;
+      --gold:#b8893a;
+      --gold-soft:#e7c98a;
+      --rose:#9b2c2c;
+      --rose-soft:#fef2f2;
+      --muted:#6b6356;
+      --text:#1c1a17;
+      --text-soft:#3b3733;
+      --shadow-sm:0 1px 2px rgba(11,29,58,.06);
+      --shadow:0 8px 24px rgba(11,29,58,.08);
+      --shadow-lg:0 24px 60px rgba(11,29,58,.12);
+
+      --serif:"Cormorant Garamond", "Times New Roman", Georgia, serif;
+      --sans:"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      --mono:"JetBrains Mono", "Consolas", "Courier New", monospace;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;}
+
+    html{scroll-behavior:smooth;scroll-padding-top:90px;}
+
+    body{
+      font-family:var(--sans);
+      background:var(--paper);
+      color:var(--text);
+      line-height:1.72;
+      font-size:16px;
+      font-feature-settings:"ss01","ss02","kern","liga";
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      background-image:
+        radial-gradient(circle at 0% 0%, rgba(184,137,58,.04) 0%, transparent 35%),
+        radial-gradient(circle at 100% 0%, rgba(19,49,92,.04) 0%, transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(155,44,44,.025) 0%, transparent 40%);
+      min-height:100vh;
+    }
+
+    ::selection{background:var(--gold-soft);color:var(--ink);}
+
+    a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--gold-soft);transition:color .2s, border-color .2s;}
+    a:hover{color:var(--gold);border-bottom-color:var(--gold);}
+
+    /* ====== TOP BAR ACADÉMICA ====== */
+    .topbar{
+      position:sticky;top:0;z-index:50;
+      background:rgba(251,249,244,.92);
+      backdrop-filter:blur(14px) saturate(160%);
+      -webkit-backdrop-filter:blur(14px) saturate(160%);
+      border-bottom:1px solid var(--line);
+    }
+    .topbar-inner{
+      max-width:1280px;margin:0 auto;
+      display:flex;align-items:center;justify-content:space-between;gap:24px;
+      padding:14px 32px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:12px;
+      font-family:var(--serif);font-size:1.15rem;font-weight:700;
+      color:var(--ink);letter-spacing:.3px;
+    }
+    .brand-mark{
+      width:34px;height:34px;border-radius:50%;
+      background:radial-gradient(circle at 30% 30%, #fff 0%, var(--gold-soft) 30%, var(--gold) 70%, var(--ink) 100%);
+      box-shadow:inset 0 0 0 1px rgba(0,0,0,.08), 0 2px 6px rgba(184,137,58,.4);
+      position:relative;flex-shrink:0;
+    }
+    .brand-mark::after{
+      content:"";position:absolute;inset:6px;border-radius:50%;
+      background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.5), transparent 50%);
+    }
+    .brand small{display:block;font-family:var(--sans);font-size:.7rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;}
+
+    .nav-links{display:flex;gap:4px;flex-wrap:wrap;}
+    .nav-links a{
+      font-family:var(--sans);font-size:.82rem;font-weight:500;
+      color:var(--text-soft);border:none;
+      padding:8px 12px;border-radius:8px;
+      transition:background .2s, color .2s;
+    }
+    .nav-links a:hover{background:var(--paper-2);color:var(--ink);}
+
+    /* ====== CONTAINER ====== */
+    .container{max-width:1080px;margin:0 auto;padding:0 32px 80px;}
+
+    /* ====== HERO ESTILO PAPER ====== */
+    .hero{
+      padding:80px 0 40px;
+      border-bottom:1px solid var(--line);
+      position:relative;
+    }
+    .hero-meta-top{
+      display:flex;flex-wrap:wrap;gap:24px;align-items:center;
+      font-family:var(--sans);font-size:.78rem;font-weight:600;
+      color:var(--muted);text-transform:uppercase;letter-spacing:.16em;
+      margin-bottom:32px;
+    }
+    .hero-meta-top span{display:flex;align-items:center;gap:8px;}
+    .hero-meta-top span::before{
+      content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);
+    }
+    .hero-meta-top span:first-child::before{background:var(--rose);}
+
+    h1.title{
+      font-family:var(--serif);
+      font-size:clamp(2.4rem, 5vw, 4.2rem);
+      font-weight:600;
+      line-height:1.05;
+      letter-spacing:-.015em;
+      color:var(--ink);
+      margin-bottom:24px;
+      max-width:960px;
+    }
+    .title em{font-style:italic;color:var(--gold);font-weight:500;}
+
+    .hero-sub{
+      font-family:var(--serif);
+      font-size:clamp(1.15rem, 1.8vw, 1.45rem);
+      font-style:italic;font-weight:500;
+      color:var(--text-soft);
+      max-width:780px;line-height:1.5;
+      margin-bottom:36px;
+    }
+
+    .authors-line{
+      display:flex;flex-wrap:wrap;gap:32px;
+      padding:24px 0;
+      border-top:1px solid var(--line);
+      border-bottom:1px solid var(--line);
+      margin-bottom:32px;
+    }
+    .author{flex:1;min-width:200px;}
+    .author small{
+      display:block;font-size:.7rem;font-weight:600;
+      color:var(--muted);text-transform:uppercase;letter-spacing:.14em;
+      margin-bottom:6px;
+    }
+    .author strong{
+      display:block;font-family:var(--serif);font-size:1.25rem;font-weight:600;
+      color:var(--ink);line-height:1.2;
+    }
+    .author em{display:block;font-size:.85rem;color:var(--text-soft);font-style:normal;margin-top:2px;}
+
+    .kpi-grid{
+      display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+      border:1px solid var(--line);border-radius:6px;
+      overflow:hidden;background:var(--paper-2);
+    }
+    .kpi{
+      padding:20px 22px;
+      border-right:1px solid var(--line);
+      position:relative;
+    }
+    .kpi:last-child{border-right:none;}
+    .kpi-num{
+      font-family:var(--serif);font-size:2.1rem;font-weight:700;
+      color:var(--ink);line-height:1;
+      letter-spacing:-.02em;
+    }
+    .kpi-num small{font-family:var(--sans);font-size:.85rem;color:var(--gold);font-weight:600;margin-left:4px;}
+    .kpi-label{
+      display:block;margin-top:8px;
+      font-size:.72rem;font-weight:600;
+      color:var(--muted);text-transform:uppercase;letter-spacing:.12em;
+    }
+
+    /* ====== ABSTRACT / KEYWORDS ====== */
+    .abstract{
+      background:var(--paper-2);
+      border:1px solid var(--line);
+      border-radius:6px;
+      padding:32px 36px;
+      margin:48px 0 24px;
+      position:relative;
+    }
+    .abstract::before{
+      content:"Abstract";
+      position:absolute;top:-12px;left:24px;
+      background:var(--paper);
+      padding:0 12px;
+      font-family:var(--serif);font-size:1rem;font-weight:600;font-style:italic;
+      color:var(--gold);letter-spacing:.05em;
+    }
+    .abstract p{font-size:1rem;line-height:1.8;color:var(--text-soft);margin:0;}
+    .abstract p + p{margin-top:14px;}
+
+    .keywords{
+      display:flex;flex-wrap:wrap;gap:8px;
+      margin-top:20px;padding-top:20px;
+      border-top:1px solid var(--line);
+    }
+    .keywords small{
+      font-family:var(--serif);font-style:italic;font-weight:600;
+      color:var(--gold);margin-right:8px;
+      font-size:.95rem;
+    }
+    .kw{
+      display:inline-block;
+      font-family:var(--sans);font-size:.78rem;font-weight:500;
+      color:var(--ink-2);background:var(--paper);
+      border:1px solid var(--line);
+      padding:4px 10px;border-radius:4px;
+    }
+
+    /* ====== SECCIONES ====== */
+    section{
+      padding:64px 0 16px;
+      border-bottom:1px solid var(--line-soft);
+      animation:fadeUp .9s ease both;
+    }
+    section:last-of-type{border-bottom:none;}
+
+    @keyframes fadeUp{
+      from{opacity:0;transform:translateY(20px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+
+    .section-num{
+      font-family:var(--serif);font-size:.9rem;font-weight:600;font-style:italic;
+      color:var(--gold);letter-spacing:.05em;
+      text-transform:uppercase;
+      display:flex;align-items:center;gap:14px;
+      margin-bottom:8px;
+    }
+    .section-num::after{
+      content:"";flex:1;height:1px;background:var(--line);max-width:120px;
+    }
+
+    h2{
+      font-family:var(--serif);font-weight:600;
+      font-size:clamp(1.8rem, 3vw, 2.4rem);
+      line-height:1.15;letter-spacing:-.01em;
+      color:var(--ink);
+      margin-bottom:24px;
+    }
+
+    h3{
+      font-family:var(--serif);font-weight:600;
+      font-size:1.35rem;color:var(--ink-2);
+      margin:32px 0 12px;letter-spacing:-.005em;
+    }
+
+    p{
+      font-size:1.02rem;
+      color:var(--text-soft);
+      margin-bottom:16px;
+      max-width:780px;
+    }
+    p strong{color:var(--ink);font-weight:600;}
+
+    /* Drop cap en el primer párrafo de cada sección */
+    section > p:first-of-type::first-letter,
+    section > h3 + p::first-letter{
+      font-family:var(--serif);
+      font-size:3.6rem;font-weight:700;
+      float:left;line-height:.85;
+      padding:6px 12px 0 0;
+      color:var(--gold);
+    }
+
+    ul{margin:14px 0 18px 0;padding-left:0;list-style:none;}
+    ul li{
+      position:relative;padding-left:24px;
+      margin-bottom:10px;color:var(--text-soft);max-width:780px;
+    }
+    ul li::before{
+      content:"";position:absolute;left:0;top:.7em;
+      width:12px;height:1px;background:var(--gold);
+    }
+    ul li strong{color:var(--ink);font-weight:600;}
+
+    /* ====== CALLOUTS ====== */
+    .note, .warning{
+      padding:22px 26px;border-radius:6px;
+      margin:24px 0;
+      font-size:.96rem;line-height:1.65;
+      position:relative;
+      max-width:880px;
+    }
+    .note{background:#f1f6fc;border-left:3px solid var(--ink-2);color:var(--ink);}
+    .warning{background:#fdf5ea;border-left:3px solid var(--gold);color:var(--text);}
+    .note strong, .warning strong{display:inline-block;margin-right:6px;color:var(--ink);}
+
+    /* ====== CARDS ====== */
+    .cards{
+      display:grid;grid-template-columns:repeat(3,1fr);
+      gap:1px;background:var(--line);
+      border:1px solid var(--line);border-radius:6px;
+      margin:28px 0;
+      overflow:hidden;
+    }
+    .card{
+      background:var(--paper);
+      padding:28px 26px;
+      transition:background .3s;
+    }
+    .card:hover{background:var(--paper-2);}
+    .card strong{
+      display:block;font-family:var(--serif);font-size:1.3rem;font-weight:600;
+      color:var(--ink);margin-bottom:10px;
+    }
+    .card p{font-size:.92rem;margin-bottom:14px;}
+
+    .badge{
+      display:inline-block;
+      font-family:var(--mono);font-size:.7rem;font-weight:500;
+      color:var(--ink-2);background:var(--paper-2);
+      border:1px solid var(--line);
+      padding:3px 8px;border-radius:3px;
+      margin:3px 4px 3px 0;
+      letter-spacing:.02em;
+    }
+
+    /* ====== TABLA ACADÉMICA ====== */
+    .table-wrap{
+      margin:28px 0;
+      border:1px solid var(--line);border-radius:6px;
+      overflow:hidden;background:var(--paper);
+      box-shadow:var(--shadow-sm);
+    }
+    .table-wrap > .table-caption{
+      padding:14px 22px;
+      background:var(--paper-2);border-bottom:1px solid var(--line);
+      font-family:var(--serif);font-size:.95rem;font-style:italic;
+      color:var(--muted);
+    }
+    .table-wrap > .table-caption strong{font-style:normal;color:var(--ink);font-weight:600;}
+    table{
+      width:100%;border-collapse:collapse;
+      font-size:.88rem;
+    }
+    th{
+      background:var(--paper);
+      color:var(--ink);text-align:left;
+      padding:14px 18px;font-weight:600;
+      font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;
+      border-bottom:2px solid var(--ink);
+    }
+    td{
+      padding:12px 18px;
+      border-bottom:1px solid var(--line-soft);
+      vertical-align:top;color:var(--text-soft);
+    }
+    tr:last-child td{border-bottom:none;}
+    tr:hover td{background:var(--paper-2);}
+    .risk{color:var(--rose);font-weight:600;font-family:var(--mono);}
+    .ok{color:#15803d;font-weight:600;font-family:var(--mono);}
+    td .mono{font-family:var(--mono);font-size:.82rem;color:var(--ink);}
+
+    /* ====== CÓDIGO ====== */
+    .code-block{
+      background:var(--ink);
+      color:#e6e1d3;
+      padding:24px 26px;
+      border-radius:8px;
+      margin:20px 0;
+      font-family:var(--mono);font-size:.84rem;line-height:1.7;
+      overflow-x:auto;
+      white-space:pre-wrap;
+      border:1px solid var(--ink-3);
+      box-shadow:var(--shadow);
+      position:relative;
+    }
+    .code-block::before{
+      content:"";position:absolute;top:14px;left:18px;
+      width:10px;height:10px;border-radius:50%;
+      background:#e06c75;
+      box-shadow:18px 0 0 #e5c07b, 36px 0 0 #98c379;
+    }
+    .code-block code, .code-block{padding-top:42px;}
+    code{
+      font-family:var(--mono);font-size:.86em;
+      background:var(--paper-2);
+      color:var(--ink);
+      padding:2px 6px;border-radius:3px;
+      border:1px solid var(--line-soft);
+    }
+
+    /* ====== TIMELINE ====== */
+    .timeline{position:relative;margin:32px 0;padding-left:36px;}
+    .timeline::before{
+      content:"";position:absolute;left:8px;top:8px;bottom:8px;width:1px;
+      background:linear-gradient(180deg, var(--gold) 0%, var(--line) 100%);
+    }
+    .step{
+      position:relative;
+      background:var(--paper);
+      border:1px solid var(--line);border-radius:6px;
+      padding:20px 24px;
+      margin-bottom:16px;
+      transition:transform .25s, box-shadow .25s, border-color .25s;
+    }
+    .step:hover{
+      transform:translateX(4px);
+      box-shadow:var(--shadow);
+      border-color:var(--gold-soft);
+    }
+    .step::before{
+      content:counter(step-counter, decimal-leading-zero);
+      counter-increment:step-counter;
+      position:absolute;left:-44px;top:18px;
+      width:32px;height:32px;border-radius:50%;
+      background:var(--paper);
+      border:2px solid var(--gold);
+      color:var(--gold);
+      font-family:var(--serif);font-size:.85rem;font-weight:700;
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 0 0 4px var(--paper);
+    }
+    .timeline{counter-reset:step-counter;}
+    .step h3{margin:0 0 6px;font-size:1.15rem;}
+    .step p{margin:0;font-size:.94rem;}
+
+    /* ====== LINKS BOX ====== */
+    .links-box{
+      display:grid;grid-template-columns:repeat(2,1fr);
+      gap:14px;margin:24px 0;
+    }
+    .link-card{
+      background:var(--paper);
+      border:1px solid var(--line);border-radius:6px;
+      padding:18px 20px;
+      transition:transform .25s, box-shadow .25s, border-color .25s;
+      position:relative;
+    }
+    .link-card:hover{
+      transform:translateY(-2px);
+      box-shadow:var(--shadow);
+      border-color:var(--gold-soft);
+    }
+    .link-card span{
+      display:block;font-family:var(--serif);font-style:italic;
+      font-size:.85rem;color:var(--muted);margin-bottom:6px;
+    }
+    .link-card a{
+      font-weight:600;color:var(--ink);border:none;
+      font-size:.95rem;word-break:break-word;
+    }
+    .link-card a:hover{color:var(--gold);}
+
+    /* ====== GALERÍA ESTILO MUSEO ====== */
+    .gallery-intro{
+      font-family:var(--serif);font-style:italic;
+      color:var(--muted);font-size:1.05rem;
+      margin-bottom:24px;
+    }
+    .image-gallery{
+      display:grid;grid-template-columns:repeat(3,1fr);
+      gap:24px;margin:24px 0;
+    }
+    figure{
+      background:var(--paper);
+      border:1px solid var(--line);
+      border-radius:6px;
+      padding:14px;
+      box-shadow:var(--shadow-sm);
+      transition:transform .3s, box-shadow .3s;
+      display:flex;flex-direction:column;
+    }
+    figure:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);}
+    figure img{
+      width:100%;
+      aspect-ratio:4/3;
+      object-fit:cover;
+      object-position:center;
+      border-radius:3px;
+      background:var(--paper-2);
+      display:block;
+    }
+    figcaption{
+      font-family:var(--serif);font-style:italic;
+      font-size:.88rem;color:var(--muted);
+      padding:14px 6px 6px;text-align:center;line-height:1.5;
+    }
+    figcaption strong{
+      display:block;color:var(--ink);font-style:normal;font-weight:600;
+      font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;
+      margin-bottom:4px;font-family:var(--sans);
+    }
+    .figure-large{
+      grid-column:1 / -1;
+      margin:32px 0 8px;
+    }
+    .figure-large img{aspect-ratio:16/9;object-fit:contain;background:var(--ink);padding:12px;}
+
+    /* ====== CITA ACADÉMICA ====== */
+    .citation{
+      background:var(--paper-2);
+      border:1px solid var(--line);
+      border-left:3px solid var(--ink);
+      border-radius:4px;
+      padding:18px 24px;
+      margin:24px 0;
+      font-family:var(--serif);font-size:1rem;
+      color:var(--text-soft);
+      max-width:880px;
+    }
+    .citation small{
+      display:block;font-family:var(--sans);font-size:.7rem;
+      color:var(--muted);text-transform:uppercase;letter-spacing:.14em;
+      margin-bottom:8px;font-style:normal;
+    }
+
+    /* ====== FOOTER ACADÉMICO ====== */
+    footer{
+      margin-top:80px;padding:48px 32px 32px;
+      background:var(--ink);
+      color:#cfd6e2;
+    }
+    .footer-inner{
+      max-width:1080px;margin:0 auto;
+      display:grid;grid-template-columns:2fr 1fr 1fr;gap:48px;
+    }
+    .footer-brand{font-family:var(--serif);font-size:1.5rem;font-weight:600;color:#fff;margin-bottom:8px;}
+    .footer-brand + p{color:#9ca7bb;font-size:.9rem;max-width:none;}
+    footer h4{
+      font-family:var(--sans);font-size:.7rem;font-weight:700;
+      color:var(--gold-soft);text-transform:uppercase;letter-spacing:.16em;
+      margin-bottom:14px;
+    }
+    footer ul li{color:#cfd6e2;font-size:.9rem;}
+    footer ul li::before{background:var(--gold-soft);}
+    footer a{color:#fff;border-color:rgba(231,201,138,.4);}
+    footer a:hover{color:var(--gold-soft);border-color:var(--gold-soft);}
+    .footer-bottom{
+      max-width:1080px;margin:32px auto 0;
+      padding-top:24px;border-top:1px solid rgba(255,255,255,.1);
+      display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+      font-size:.78rem;color:#9ca7bb;
+    }
+
+    /* ====== BOTÓN VOLVER ARRIBA ====== */
+    .to-top{
+      position:fixed;bottom:32px;right:32px;
+      width:46px;height:46px;border-radius:50%;
+      background:var(--ink);color:var(--gold-soft);
+      border:none;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      font-size:1.2rem;
+      box-shadow:var(--shadow);
+      opacity:0;pointer-events:none;
+      transition:opacity .3s, transform .3s, background .2s;
+      z-index:40;
+    }
+    .to-top.show{opacity:1;pointer-events:auto;}
+    .to-top:hover{background:var(--gold);color:var(--ink);transform:translateY(-2px);}
+
+    /* ====== REVEAL ON SCROLL ====== */
+    .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease, transform .8s ease;}
+    .reveal.visible{opacity:1;transform:translateY(0);}
+
+    /* ====== RESPONSIVE ====== */
+    @media(max-width:960px){
+      .topbar-inner{flex-direction:column;align-items:flex-start;padding:14px 24px;}
+      .nav-links{font-size:.78rem;}
+      .container{padding:0 24px 64px;}
+      .kpi-grid{grid-template-columns:repeat(2,1fr);}
+      .kpi:nth-child(2){border-right:none;}
+      .kpi:nth-child(1),.kpi:nth-child(2){border-bottom:1px solid var(--line);}
+      .cards,.image-gallery,.links-box{grid-template-columns:1fr;}
+      .footer-inner{grid-template-columns:1fr;gap:32px;}
+      .authors-line{gap:18px;}
+      .timeline{padding-left:30px;}
+      .step::before{left:-38px;}
+      h1.title{font-size:2.4rem;}
+    }
+    @media(max-width:560px){
+      .kpi-grid{grid-template-columns:1fr;}
+      .kpi{border-right:none;border-bottom:1px solid var(--line);}
+      .kpi:last-child{border-bottom:none;}
+      .hero{padding:48px 0 32px;}
+      section{padding:48px 0 8px;}
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="topbar" aria-label="Navegación principal">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" style="border:none;">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>
+          EEG · México–Colombia
+          <small>Colaboración técnica internacional</small>
+        </span>
+      </a>
+      <div class="nav-links">
+        <a href="#abstract">Resumen</a>
+        <a href="#contexto">Contexto</a>
+        <a href="#actividades">Actividades</a>
+        <a href="#evidencia">Evidencia</a>
+        <a href="#recomendaciones">Recomendaciones</a>
+        <a href="#galeria">Evidencia visual</a>
+        <a href="#n8n">n8n</a>
+        <a href="#impacto">Impacto</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" id="top">
+
+    <header class="hero">
+      <div class="hero-meta-top">
+        <span>Informe técnico · v1.0</span>
+        <span>Mayo de 2026</span>
+        <span>UNIMINUTO — TES Ecatepec</span>
+        <span>DOI 10.34740/kaggle/dsv/16284290</span>
+      </div>
+
+      <h1 class="title">
+        Automatización del pipeline EEG y coautoría de un <em>dataset</em> abierto:
+        colaboración académica entre Colombia y México
+      </h1>
+
+      <p class="hero-sub">
+        Documentación técnica y académica del trabajo realizado sobre señales electroencefalográficas
+        multicanal, su orquestación con <em>n8n</em>, y la publicación del dataset oficial en Kaggle.
+      </p>
+
+      <div class="authors-line">
+        <div class="author">
+          <small>Coautora del dataset · Autora del notebook</small>
+          <strong>Alejandra Montaña Acevedo</strong>
+          <em>UNIMINUTO · Colombia</em>
+        </div>
+        <div class="author">
+          <small>Liderazgo del proyecto</small>
+          <strong>Griselda Cortés</strong>
+          <em>Tecnológico de Estudios Superiores de Ecatepec · México</em>
+        </div>
+        <div class="author">
+          <small>Línea de investigación</small>
+          <strong>Neurodatos & IA aplicada</strong>
+          <em>Procesamiento de señales EEG multicanal</em>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-num">04<small>artefactos</small></div>
+          <span class="kpi-label">Dataset · Notebook · n8n · Repo</span>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num">08<small>CSV</small></div>
+          <span class="kpi-label">Archivos procesados en la corrida</span>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num">DOI<small>· Kaggle</small></div>
+          <span class="kpi-label">Dataset citable publicado</span>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num">n8n<small>orquesta</small></div>
+          <span class="kpi-label">Workflow EEG_Automatizado</span>
+        </div>
+      </div>
+
+      <div class="abstract" id="abstract">
+        <p>
+          Este informe documenta la participación de Alejandra Montaña Acevedo (UNIMINUTO, Colombia)
+          en una colaboración técnica con el Tecnológico de Estudios Superiores de Ecatepec (México)
+          enfocada en la automatización del flujo de procesamiento de señales electroencefalográficas
+          (EEG) multicanal. Como resultados públicos verificables se obtuvieron: (i) la coautoría del
+          dataset <em>Raw multichannel brainwave dataset</em> publicado en Kaggle con DOI citable,
+          (ii) la autoría de un notebook reproducible de automatización, y (iii) el diseño de un
+          workflow de orquestación en <strong>n8n</strong> sobre Google Drive y Google Sheets.
+        </p>
+        <p>
+          El alcance del aporte se circunscribe a la dimensión técnica del pipeline: emparejamiento
+          temporal CSV ↔ TXT, clasificación por movimiento, organización del repositorio y trazabilidad
+          de resultados. No se incluye validación neurofisiológica ni clínica del modelo. Durante la
+          primera corrida se identificó un hallazgo crítico de sincronización entre tipos enteros y
+          flotantes que se documenta con su recomendación correspondiente.
+        </p>
+        <div class="keywords">
+          <small>Palabras clave —</small>
+          <span class="kw">EEG multicanal</span>
+          <span class="kw">automatización</span>
+          <span class="kw">n8n</span>
+          <span class="kw">Kaggle</span>
+          <span class="kw">Google Drive API</span>
+          <span class="kw">reproducibilidad</span>
+          <span class="kw">colaboración internacional</span>
+        </div>
+      </div>
+    </header>
+
+    <section id="contexto" class="reveal">
+      <div class="section-num">I · Contexto</div>
+      <h2>Marco del proyecto y publicación oficial</h2>
+      <p>
+        El trabajo se inscribe en un pipeline técnico para señales electroencefalográficas que transforma
+        datos crudos multicanal en estructuras reutilizables para análisis, clasificación y visualización.
+        El protocolo contempla las fases de lectura, sincronización temporal, depuración, filtrado,
+        conversión de formatos y preparación para modelos de inteligencia artificial.
+      </p>
+      <p>
+        Como producto público verificable de esta colaboración, el dataset oficial fue publicado en Kaggle
+        con autoría compartida entre Griselda Cortés (TES Ecatepec) y Alejandra Montaña Acevedo (UNIMINUTO),
+        y cuenta con identificador digital citable (DOI).
+      </p>
+
+      <div class="links-box">
+        <div class="link-card">
+          <span>Dataset oficial — autoría compartida</span>
+          <a href="https://www.kaggle.com/datasets/griseldacortes/raw-multichannel-brainwave-dataset/data" target="_blank" rel="noopener">Raw multichannel brainwave dataset · Kaggle</a>
+        </div>
+        <div class="link-card">
+          <span>DOI citable</span>
+          <a href="https://doi.org/10.34740/kaggle/dsv/16284290" target="_blank" rel="noopener">10.34740/kaggle/dsv/16284290</a>
+        </div>
+        <div class="link-card">
+          <span>Notebook de automatización — Alejandra Montaña</span>
+          <a href="https://www.kaggle.com/code/alejandramontana/notebookf9575a2f76" target="_blank" rel="noopener">Abrir notebook en Kaggle</a>
+        </div>
+        <div class="link-card">
+          <span>Dataset previo — referencia histórica</span>
+          <a href="https://www.kaggle.com/datasets/griseldacortes/eeg-25-1/code" target="_blank" rel="noopener">EEG 25-1 · Kaggle Code</a>
+        </div>
+      </div>
+
+      <div class="citation">
+        <small>Cómo citar</small>
+        Cortés, G.; Montaña Acevedo, A. (2026). <em>Raw multichannel brainwave dataset</em>.
+        Kaggle. <a href="https://doi.org/10.34740/kaggle/dsv/16284290" target="_blank" rel="noopener">https://doi.org/10.34740/kaggle/dsv/16284290</a>
+      </div>
+    </section>
+
+    <section id="objetivo" class="reveal">
+      <div class="section-num">II · Objetivo</div>
+      <h2>Propósito de la colaboración</h2>
+      <p>
+        Contribuir a la organización y automatización del flujo de trabajo asociado al tratamiento de
+        señales EEG, mediante código reproducible, documentación técnica y una estructura de repositorio
+        consistente, dejando una base reutilizable para una competencia académica interuniversitaria
+        proyectada para el próximo semestre.
+      </p>
+      <div class="note">
+        <strong>Alcance real del aporte —</strong>
+        automatización, organización del repositorio, incorporación de código, documentación técnica
+        y evidencias visuales. No se presenta como ejecución completa del análisis neurofisiológico ni
+        como validación clínica del modelo.
+      </div>
+    </section>
+
+    <section id="actividades" class="reveal">
+      <div class="section-num">III · Actividades</div>
+      <h2>Aporte técnico realizado</h2>
+
+      <div class="cards">
+        <div class="card">
+          <strong>Automatización</strong>
+          <p>Lógica reproducible para procesar archivos EEG, emparejar señales con eventos y organizar salidas trazables.</p>
+          <span class="badge">Python</span><span class="badge">pandas</span><span class="badge">CSV</span><span class="badge">TXT</span>
+        </div>
+        <div class="card">
+          <strong>Repositorio</strong>
+          <p>Estructura del repositorio académico, carga de evidencias visuales, código documentado y guías para reutilización.</p>
+          <span class="badge">GitHub</span><span class="badge">Markdown</span><span class="badge">Docs</span>
+        </div>
+        <div class="card">
+          <strong>Orquestación</strong>
+          <p>Diseño e implementación de un workflow en n8n que ejecuta el pipeline sobre Google Drive y Google Sheets.</p>
+          <span class="badge">n8n</span><span class="badge">Drive API</span><span class="badge">Sheets</span>
+        </div>
+      </div>
+
+      <h3>3.1 Emparejamiento temporal automatizado</h3>
+      <p>
+        Se trabajó con la automatización del emparejamiento entre archivos CSV de señales EEG y archivos
+        TXT de eventos. El objetivo técnico fue asociar cada registro de señal con su clase o evento
+        correspondiente mediante marcas temporales.
+      </p>
+
+      <h3>3.2 Organización trazable de salidas</h3>
+      <p>
+        Se generaron archivos de salida por movimiento y participante, manteniendo una nomenclatura
+        trazable (ID canónico <code>YYYY_DDD_NNNN</code>) para facilitar revisión posterior, reutilización
+        académica y futuras actividades de entrenamiento o competencia.
+      </p>
+
+      <h3>3.3 Documentación del repositorio</h3>
+      <p>
+        Se colaboró agregando material al repositorio: fotografías, código, README por carpeta,
+        documentación de hallazgos y guía de auditoría de seguridad para el workflow de n8n.
+      </p>
+    </section>
+
+    <section id="evidencia" class="reveal">
+      <div class="section-num">IV · Evidencia técnica</div>
+      <h2>Resultados de la primera corrida automatizada</h2>
+      <p>
+        Durante las pruebas de automatización se obtuvieron salidas correctas para los ocho archivos CSV
+        de entrada. Sin embargo, el resultado mostró que las filas con clase asociada quedaron en cero,
+        lo cual evidenció una oportunidad concreta de ajuste técnico en la lógica de emparejamiento temporal.
+      </p>
+
+      <div class="warning">
+        <strong>Hallazgo técnico —</strong>
+        el sistema produjo archivos de salida válidos, pero registró advertencias por mezcla de columnas
+        enteras y flotantes durante el <code>merge</code>. Los <em>timestamps</em> no coinciden de forma
+        exacta entre CSV y TXT; se recomienda redondear, normalizar tipos o aplicar tolerancia temporal
+        controlada (ver §V).
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-caption"><strong>Tabla 1.</strong> Resultados por archivo de la corrida 01. Cobertura de clase en cero indica desalineación de claves temporales.</div>
+        <table>
+          <thead>
+            <tr>
+              <th>CSV procesado</th>
+              <th>TXT asociado</th>
+              <th>Filas</th>
+              <th>Filas c/ Class</th>
+              <th>Archivo de salida</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="mono">derecha_1ra_Cano_1.csv</span></td><td>Python_Izquierda_y_Derecha.txt</td><td>565</td><td class="risk">0</td><td><span class="mono">derecha_1ra_Cano_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">derecha_2da_Villanueva_1.csv</span></td><td>Python_Izquierda_y_Derecha.txt</td><td>49</td><td class="risk">0</td><td><span class="mono">derecha_2da_Villanueva_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">empujar_2da_Villanueva_1.csv</span></td><td>Python_Empujar_y_Jalar.txt</td><td>226</td><td class="risk">0</td><td><span class="mono">empujar_2da_Villanueva_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">jalar_2da_Villanueva_1.csv</span></td><td>Python_Empujar_y_Jalar.txt</td><td>397</td><td class="risk">0</td><td><span class="mono">jalar_2da_Villanueva_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">izquierda_1ra_Cano_1.csv</span></td><td>Python_Izquierda_y_Derecha.txt</td><td>106</td><td class="risk">0</td><td><span class="mono">izquierda_1ra_Cano_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">jalar_1ra_Cano_1.csv</span></td><td>Python_Empujar_y_Jalar.txt</td><td>35</td><td class="risk">0</td><td><span class="mono">jalar_1ra_Cano_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">empujar_1ra_Cano_1.csv</span></td><td>Python_Empujar_y_Jalar.txt</td><td>235</td><td class="risk">0</td><td><span class="mono">empujar_1ra_Cano_1_All_Outliers.csv</span></td></tr>
+            <tr><td><span class="mono">izquierda_2da_Villanueva_1.csv</span></td><td>Python_Izquierda_y_Derecha.txt</td><td>17</td><td class="risk">0</td><td><span class="mono">izquierda_2da_Villanueva_1_All_Outliers.csv</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4.1 Advertencia registrada</h3>
+      <div class="code-block">UserWarning: You are merging on int and float columns
+where the float values are not equal to their int representation.
+df_merged = df.merge(...)</div>
+
+      <h3>4.2 Interpretación técnica</h3>
+      <p>
+        La advertencia indica que el proceso de unión compara columnas con tipos diferentes, probablemente
+        <em>timestamps</em> en entero contra <em>timestamps</em> en flotante. Aunque los archivos se
+        generaron correctamente, la columna <strong>Class</strong> no fue asignada porque las claves
+        temporales no empataron de forma exacta. La corrección se documenta en §V y §VI.
+      </p>
+    </section>
+
+    <section id="recomendaciones" class="reveal">
+      <div class="section-num">V · Recomendaciones</div>
+      <h2>Acciones para la siguiente iteración</h2>
+
+      <div class="timeline">
+        <div class="step">
+          <h3>Normalizar timestamps antes del merge</h3>
+          <p>Convertir ambas columnas a tipo numérico homogéneo y redondear a una cantidad fija de decimales para evitar la comparación entre <code>int</code> y <code>float</code>.</p>
+        </div>
+        <div class="step">
+          <h3>Aplicar tolerancia temporal</h3>
+          <p>Usar una unión por cercanía temporal (<code>merge_asof</code>) cuando los <em>timestamps</em> no coincidan de forma exacta. En el workflow n8n ya se aplica una tolerancia de 0.25 s.</p>
+        </div>
+        <div class="step">
+          <h3>Validar cobertura de clases</h3>
+          <p>Después de cada ejecución, calcular el porcentaje de filas con clase asignada y bloquear entregas cuando la cobertura sea cero.</p>
+        </div>
+        <div class="step">
+          <h3>Documentar el notebook y el workflow</h3>
+          <p>Agregar comentarios, parámetros de entrada, salidas esperadas y diagramas para facilitar el uso por otros equipos universitarios.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="codigo" class="reveal">
+      <div class="section-num">VI · Implementación de referencia</div>
+      <h2>Fragmento de corrección del merge</h2>
+      <p>
+        El siguiente bloque puede incorporarse como referencia en el repositorio para evitar conflictos
+        entre tipos enteros y flotantes en la clave temporal:
+      </p>
+      <div class="code-block"># Normalización recomendada de timestamps antes del merge
+round_decimals = 3
+
+csv_df["Timestamp_key"] = pd.to_numeric(csv_df["Timestamp"], errors="coerce").round(round_decimals)
+txt_df["Timestamp_key"] = pd.to_numeric(txt_df["Timestamp"], errors="coerce").round(round_decimals)
+
+txt_df = txt_df.drop_duplicates(subset=["Timestamp_key"], keep="first")
+
+merged = csv_df.merge(
+    txt_df[["Timestamp_key", "Class"]],
+    on="Timestamp_key",
+    how="left",
+)
+
+merged.drop(columns=["Timestamp_key"], inplace=True)</div>
+    </section>
+
+    <section id="galeria" class="reveal">
+      <div class="section-num">VII · Evidencia visual</div>
+      <h2>Capturas, publicación y workflow</h2>
+      <p class="gallery-intro">
+        Selección de evidencias visuales del proceso: publicación en Kaggle, salida de la corrida
+        automatizada y canvas del workflow en n8n.
+      </p>
+
+      <div class="image-gallery">
+        <figure>
+          <img src="imagenes/Colabo_kaggle.png" alt="Evidencia de coautoría y dataset publicado en Kaggle" onerror="this.style.display='none'" />
+          <figcaption><strong>Figura 1</strong>Coautoría del dataset publicado en Kaggle.</figcaption>
+        </figure>
+        <figure>
+          <img src="imagenes/salida_automatizacion_01.png" alt="Salida del proceso de automatización EEG" onerror="this.style.display='none'" />
+          <figcaption><strong>Figura 2</strong>Salida de la corrida automatizada por sujeto.</figcaption>
+        </figure>
+        <figure>
+          <img src="imagenes/n8n_flujo.png" alt="Canvas del workflow n8n EEG_Automatizado" onerror="this.style.display='none'" />
+          <figcaption><strong>Figura 3</strong>Vista parcial del workflow <em>EEG_Automatizado</em> en n8n.</figcaption>
+        </figure>
+      </div>
+
+      <figure class="figure-large">
+        <img src="imagenes/n8n_flujo.png" alt="Canvas completo del workflow n8n EEG_Automatizado" onerror="this.style.display='none'" />
+        <figcaption><strong>Figura 4</strong>Vista ampliada del canvas completo del workflow en n8n (Google Drive + Google Sheets + nodos Code).</figcaption>
+      </figure>
+    </section>
+
+    <section id="n8n" class="reveal">
+      <div class="section-num">VIII · Orquestación</div>
+      <h2>Workflow <em>EEG_Automatizado</em> en n8n</h2>
+      <p>
+        Como complemento al notebook de Kaggle y al script Python local, se diseñó e implementó un
+        workflow en <strong>n8n</strong> que orquesta el pipeline completo sobre Google Drive y Google
+        Sheets, eliminando la intervención manual por cada sujeto.
+      </p>
+
+      <div class="note">
+        <strong>Alcance del flujo —</strong>
+        lectura de carpetas raw, validación de archivos, emparejamiento CSV ↔ TXT, generación de salidas
+        por clase y subida automática a la carpeta processed. No reemplaza la validación neurofisiológica
+        del modelo.
+      </div>
+
+      <h3>8.1 Disparador y ciclo</h3>
+      <ul>
+        <li><strong>Disparador:</strong> Schedule Trigger (intervalo configurable en minutos).</li>
+        <li><strong>Entrada:</strong> carpetas de sujetos en Google Drive (<code>02_raw_data</code>).</li>
+        <li><strong>Control:</strong> hoja <code>hoja_control</code> en Google Sheets (consecutivo, fecha, horario).</li>
+        <li><strong>Salida:</strong> archivos procesados en Google Drive (<code>03_processed</code>).</li>
+      </ul>
+
+      <h3>8.2 Etapas del pipeline</h3>
+      <div class="timeline">
+        <div class="step">
+          <h3>Detección y validación</h3>
+          <p>Lista carpetas de sujetos, busca archivos LeftRight y PullPush (CSV + TXT) y valida que existan los cuatro archivos requeridos.</p>
+        </div>
+        <div class="step">
+          <h3>ID canónico y deduplicación</h3>
+          <p>Construye el identificador <code>YYYY_DDD_NNNN</code> desde la hoja de control y verifica si el sujeto ya fue procesado para evitar duplicados.</p>
+        </div>
+        <div class="step">
+          <h3>Match temporal</h3>
+          <p>Descarga archivos, parsea CSV y eventos TXT, empareja por cercanía temporal (tolerancia 0.25 s) en JavaScript embebido.</p>
+        </div>
+        <div class="step">
+          <h3>Limpieza y clasificación</h3>
+          <p>Filtra filas con <code>matched=true</code>, excluye acciones <code>neutral</code>, genera el master <code>_Todos_noOutliers.csv</code> y separa por clase (Left, Right, Push, Pull).</p>
+        </div>
+        <div class="step">
+          <h3>Publicación en Drive</h3>
+          <p>Crea carpeta por sujeto en <code>03_processed</code> y sube los archivos finales a la subcarpeta <code>match/</code>.</p>
+        </div>
+      </div>
+
+      <h3>8.3 Archivo del workflow y documentación</h3>
+      <div class="links-box">
+        <div class="link-card">
+          <span>Export JSON · repositorio local</span>
+          <a href="./n8n/flujo_eeg_automatizacion.json" target="_blank" rel="noopener">n8n/flujo_eeg_automatizacion.json</a>
+        </div>
+        <div class="link-card">
+          <span>Documentación técnica</span>
+          <a href="./n8n/README.md" target="_blank" rel="noopener">n8n/README.md</a>
+        </div>
+      </div>
+
+      <div class="warning">
+        <strong>Auditoría de seguridad —</strong>
+        el JSON exportado no contiene credenciales reales ni tokens. Solo referencias OAuth
+        (<code>id</code> + <code>name</code>). Al importar en otra instancia de n8n se deben
+        reconfigurar manualmente las credenciales de Google Drive y Google Sheets.
+      </div>
+    </section>
+
+    <section id="impacto" class="reveal">
+      <div class="section-num">IX · Impacto académico</div>
+      <h2>Contribución al ecosistema universitario</h2>
+      <p>
+        La colaboración permitió fortalecer una base técnica para que estudiantes y equipos universitarios
+        puedan trabajar sobre datos EEG reales, comprender flujos de automatización, revisar problemas de
+        calidad de datos y participar en retos de IA aplicada.
+      </p>
+      <ul>
+        <li><strong>Capacidades:</strong> fortalecimiento en automatización de datos neurofisiológicos.</li>
+        <li><strong>Reproducibilidad:</strong> creación de una base reutilizable para competencia interuniversitaria.</li>
+        <li><strong>Trazabilidad:</strong> documentación de problemas técnicos reales como la sincronización temporal y la asignación de clases.</li>
+        <li><strong>Internacionalización:</strong> contribución a la articulación académica México–Colombia.</li>
+        <li><strong>Orquestación:</strong> pipeline EEG reproducible mediante workflow n8n sobre Google Drive y Sheets.</li>
+        <li><strong>Publicación:</strong> coautoría de dataset con DOI citable en Kaggle.</li>
+      </ul>
+    </section>
+
+    <section id="conclusion" class="reveal">
+      <div class="section-num">X · Conclusión</div>
+      <h2>Cierre y proyección</h2>
+      <p>
+        La participación se concentró en la automatización y consolidación de un repositorio técnico
+        para el trabajo con señales EEG. El aporte permitió organizar código, evidencias y resultados
+        preliminares, dejando una estructura útil para futuras competencias académicas entre universidades
+        de México y Colombia.
+      </p>
+      <p>
+        Aunque los archivos de salida fueron generados correctamente, se identificó un punto crítico en
+        el emparejamiento temporal: la columna de clase no fue asignada debido a diferencias entre
+        <em>timestamps</em> enteros y flotantes. Este hallazgo es valioso para la siguiente fase, porque
+        permite mejorar el algoritmo de sincronización antes de escalar el repositorio hacia una
+        competencia formal.
+      </p>
+      <p>
+        En conjunto, este trabajo deja tres productos verificables — el dataset publicado con DOI, el
+        notebook de automatización y el workflow de orquestación en n8n — sobre los cuales puede construirse
+        de manera trazable la siguiente iteración del proyecto.
+      </p>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">EEG · México–Colombia</div>
+        <p>Informe técnico-académico de la colaboración entre UNIMINUTO (Colombia) y el Tecnológico de Estudios Superiores de Ecatepec (México) sobre automatización del pipeline de señales EEG multicanal.</p>
+      </div>
+      <div>
+        <h4>Recursos públicos</h4>
+        <ul>
+          <li><a href="https://www.kaggle.com/datasets/griseldacortes/raw-multichannel-brainwave-dataset/data" target="_blank" rel="noopener">Dataset · Kaggle</a></li>
+          <li><a href="https://doi.org/10.34740/kaggle/dsv/16284290" target="_blank" rel="noopener">DOI 10.34740/kaggle/dsv/16284290</a></li>
+          <li><a href="https://www.kaggle.com/code/alejandramontana/notebookf9575a2f76" target="_blank" rel="noopener">Notebook · Kaggle</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Repositorio local</h4>
+        <ul>
+          <li><a href="./n8n/flujo_eeg_automatizacion.json" target="_blank" rel="noopener">Workflow n8n (JSON)</a></li>
+          <li><a href="./n8n/README.md" target="_blank" rel="noopener">Documentación n8n</a></li>
+          <li><a href="./imagenes/" target="_blank" rel="noopener">Evidencias visuales</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 · Alejandra Montaña Acevedo — UNIMINUTO</span>
+      <span>Versión 1.0 · Mayo 2026 · Informe v.html</span>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" aria-label="Volver arriba">↑</button>
+
+  <script>
+    // Reveal on scroll
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+    // Botón volver arriba
+    const toTop = document.getElementById('toTop');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 600) toTop.classList.add('show');
+      else toTop.classList.remove('show');
+    });
+    toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    // Activar enlace de navegación según sección visible
+    const navLinks = document.querySelectorAll('.nav-links a');
+    const sections = Array.from(navLinks).map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const navIO = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          navLinks.forEach(a => {
+            const active = a.getAttribute('href') === '#' + id;
+            a.style.color = active ? 'var(--ink)' : '';
+            a.style.background = active ? 'var(--paper-2)' : '';
+          });
+        }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    sections.forEach(s => navIO.observe(s));
+  </script>
+</body>
+</html>
